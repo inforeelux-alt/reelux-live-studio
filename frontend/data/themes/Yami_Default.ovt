@@ -1,0 +1,501 @@
+/* ------------------------------------------------------------------------- *
+ * Reelux.stream — Signature Gallery Console Theme (Dark Gray + Dot-Grid)    *
+ * Styled after REELUX Gallery's Verdiqt tactile aesthetic:                  *
+ *   • Dot-grid outer studio canvas (#131317)                                *
+ *   • Floating rounded Bento dock cards with tactile 3D bottom lip          *
+ *   • Color-coded module headers matching REELUX Gallery's 6-tab palette:   *
+ *       Scenes      → Electric Violet (#8b5cf6)                             *
+ *       Sources     → Electric Blue   (#3b82f6)                             *
+ *       Audio Mixer → Emerald Green   (#10b981)                             *
+ *       Transitions → Amber Gold      (#f59e0b)                             *
+ *       Controls    → Rose Magenta    (#f43f5e)                             *
+ *       Stats       → Cyan Teal       (#06b6d4)                             *
+ *   • Chunky tactile 3D pill buttons & capsule sliders/scrollbars           *
+ * Extends Yami base theme for 100% native OBS plugin compatibility.         *
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'Reelux.stream Dark';
+    id: 'com.obsproject.Yami.Original';
+    extends: 'com.obsproject.Yami';
+    author: 'REELUX Studio';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --grey1: rgb(62,62,79);
+    --grey2: rgb(44,44,58);
+    --grey3: rgb(33,33,43);
+    --grey4: rgb(25,25,32);
+    --grey5: rgb(21,21,27);
+    --grey6: rgb(19,19,23);
+    --grey7: rgb(13,13,17);
+    --grey8: rgb(9,9,12);
+
+    --primary: rgb(139,92,246);
+    --primary_light: rgb(167,139,250);
+    --primary_dark: rgb(109,40,217);
+
+    --accent_blue: rgb(59,130,246);
+    --accent_emerald: rgb(16,185,129);
+    --accent_amber: rgb(245,158,11);
+    --accent_rose: rgb(244,63,94);
+    --accent_cyan: rgb(6,182,212);
+
+    --text: rgb(255,255,255);
+    --text_light: rgb(255,255,255);
+    --text_muted: rgb(176,176,198);
+
+    --border_color: var(--grey2);
+
+    --input_bg: var(--grey7);
+    --input_bg_hover: var(--grey5);
+    --input_bg_focus: var(--grey8);
+
+    --list_item_bg_selected: var(--primary);
+    --list_item_bg_hover: rgb(40,34,62);
+
+    --input_border: var(--grey1);
+    --input_border_hover: var(--primary_light);
+    --input_border_focus: var(--primary);
+
+    --button_bg: var(--grey3);
+    --button_bg_hover: rgb(49,49,66);
+    --button_bg_down: var(--primary_dark);
+    --button_bg_disabled: var(--grey5);
+
+    --button_bg_red: rgb(225,29,72);
+    --button_bg_red_hover: rgb(244,63,94);
+    --button_bg_red_down: rgb(159,18,57);
+
+    --button_border: var(--grey1);
+    --button_border_hover: var(--primary_light);
+    --button_border_focus: var(--primary);
+
+    --tab_bg_down: var(--primary);
+    --tab_border_hover: var(--primary_light);
+    --tab_border_focus: var(--primary);
+
+    --scrollbar_bg: transparent;
+    --scrollbar_handle: rgb(62,62,82);
+    --scrollbar_hover: var(--primary);
+    --scrollbar_down: var(--primary_dark);
+
+    --toolbutton_bg: rgb(30,30,40);
+    --toolbutton_bg_hover: rgb(49,42,74);
+    --toolbutton_bg_down: var(--primary_dark);
+
+    --volume_bg: rgb(28,28,38);
+    --volume_fg: var(--primary);
+
+    --border_radius: 10px;
+}
+
+/* ---- Signature Dot-Grid Studio Canvas (matches REELUX Gallery) ---- */
+QMainWindow,
+OBSBasic {
+    background-color: var(--grey6);
+    background-image: url(theme:Yami/reelux-dotgrid.png);
+    background-repeat: repeat;
+    color: var(--text);
+}
+
+QMainWindow::separator {
+    background-color: transparent;
+    width: 10px;
+    height: 10px;
+}
+
+QMainWindow::separator:hover {
+    background-color: rgba(139,92,246,0.35);
+    border-radius: 5px;
+}
+
+/* ---- Minimal Console Menu Bar & Status Bar ---- */
+QMenuBar {
+    background-color: rgb(15,15,20);
+    border-bottom: 1px solid var(--grey2);
+    padding: 4px 10px;
+    spacing: 4px;
+    color: var(--text);
+    font-weight: 600;
+}
+
+QMenuBar::item {
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: transparent;
+}
+
+QMenuBar::item:selected,
+QMenuBar::item:pressed {
+    background-color: var(--primary);
+    color: rgb(255,255,255);
+}
+
+QMenu {
+    background-color: rgb(22,22,29);
+    border: 1px solid var(--grey1);
+    border-radius: 12px;
+    padding: 6px;
+}
+
+QMenu::item {
+    padding: 7px 24px 7px 14px;
+    border-radius: 8px;
+    color: var(--text);
+}
+
+QMenu::item:selected {
+    background-color: var(--primary);
+    color: rgb(255,255,255);
+}
+
+QStatusBar {
+    background-color: rgb(15,15,20);
+    border-top: 1px solid var(--grey2);
+    color: var(--text_muted);
+    padding: 2px 12px;
+    font-size: 11px;
+}
+
+/* ---- Floating Tactile Bento Dock Cards ---- */
+QDockWidget {
+    background-color: var(--grey4);
+    border: 1px solid var(--grey1);
+    border-bottom: 3px solid var(--grey8);
+    border-radius: 14px;
+    color: var(--text);
+    font-weight: 700;
+    titlebar-close-icon: url(theme:Dark/close.svg);
+    titlebar-normal-icon: url(theme:Dark/popout.svg);
+}
+
+QDockWidget > QWidget {
+    background-color: var(--grey4);
+    border: 1px solid var(--grey2);
+    border-top: none;
+    border-bottom: 3px solid var(--grey8);
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+}
+
+QDockWidget::title {
+    background-color: var(--grey5);
+    border: 1px solid var(--grey2);
+    border-bottom: 2px solid var(--primary);
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    padding: 9px 14px;
+    text-align: left;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+/* ---- Color-Coded Module Accents (matches REELUX Gallery 01–06) ---- */
+QDockWidget#scenesDock::title {
+    border-bottom: 2px solid rgb(139,92,246);
+    background-color: rgb(26,21,38);
+}
+
+QDockWidget#sourcesDock::title {
+    border-bottom: 2px solid rgb(59,130,246);
+    background-color: rgb(19,25,39);
+}
+
+QDockWidget#mixerDock::title {
+    border-bottom: 2px solid rgb(16,185,129);
+    background-color: rgb(18,30,27);
+}
+
+QDockWidget#transitionsDock::title {
+    border-bottom: 2px solid rgb(245,158,11);
+    background-color: rgb(32,27,18);
+}
+
+QDockWidget#controlsDock::title {
+    border-bottom: 2px solid rgb(244,63,94);
+    background-color: rgb(34,19,25);
+}
+
+QDockWidget#statsDock::title {
+    border-bottom: 2px solid rgb(6,182,212);
+    background-color: rgb(17,29,34);
+}
+
+QDockWidget::close-button,
+QDockWidget::float-button {
+    border-radius: 7px;
+    padding: 3px;
+    margin: 2px;
+    background: transparent;
+}
+
+QDockWidget::close-button:hover,
+QDockWidget::float-button:hover {
+    background-color: var(--primary);
+}
+
+/* ---- Tactile 3D Push Buttons (Verdiqt Console Style) ---- */
+QPushButton {
+    background-color: var(--button_bg);
+    border: 1px solid var(--grey1);
+    border-bottom: 3px solid rgb(12,12,16);
+    border-radius: 10px;
+    padding: 7px 14px;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 12px;
+}
+
+QPushButton:hover {
+    background-color: var(--button_bg_hover);
+    border-color: var(--primary_light);
+    border-bottom: 3px solid var(--primary_dark);
+    color: rgb(255,255,255);
+}
+
+QPushButton:pressed {
+    background-color: var(--primary_dark);
+    border-bottom: 1px solid var(--primary_dark);
+    padding-top: 9px;
+    padding-bottom: 5px;
+}
+
+QPushButton:checked,
+QPushButton[themeID="good"]:checked,
+QPushButton#streamButton:checked {
+    background-color: rgb(16,185,129);
+    border: 1px solid rgb(110,231,183);
+    border-bottom: 3px solid rgb(6,95,70);
+    color: rgb(255,255,255);
+}
+
+QPushButton#recordButton:checked {
+    background-color: rgb(244,63,94);
+    border: 1px solid rgb(253,164,175);
+    border-bottom: 3px solid rgb(136,19,55);
+    color: rgb(255,255,255);
+}
+
+QPushButton#streamButton {
+    border-color: rgba(16,185,129,0.55);
+}
+
+QPushButton#recordButton {
+    border-color: rgba(244,63,94,0.55);
+}
+
+QPushButton#modeSwitch:checked,
+QPushButton#virtualCamButton:checked {
+    background-color: var(--primary);
+    border: 1px solid var(--primary_light);
+    border-bottom: 3px solid var(--primary_dark);
+    color: rgb(255,255,255);
+}
+
+QPushButton:disabled {
+    background-color: var(--button_bg_disabled);
+    border-color: var(--grey2);
+    border-bottom: 2px solid var(--grey7);
+    color: rgb(110,110,130);
+}
+
+/* ---- Toolbars & Pill Tool Buttons ---- */
+QToolBar {
+    background-color: transparent;
+    border: none;
+    spacing: 5px;
+    padding: 4px;
+}
+
+QToolButton,
+QPushButton[toolButton="true"] {
+    background-color: var(--toolbutton_bg);
+    border: 1px solid var(--grey2);
+    border-bottom: 2px solid rgb(10,10,14);
+    border-radius: 9px;
+    padding: 5px;
+}
+
+QToolButton:hover,
+QToolButton:focus {
+    background-color: var(--toolbutton_bg_hover);
+    border-color: var(--primary_light);
+    color: rgb(255,255,255);
+}
+
+QToolButton:pressed,
+QToolButton:checked {
+    background-color: var(--primary);
+    border-color: var(--primary_light);
+}
+
+/* ---- Rounded List / Scene / Source Cards ---- */
+QListWidget,
+QTreeView,
+QTableView {
+    background-color: var(--grey7);
+    border: 1px solid var(--grey2);
+    border-radius: 10px;
+    padding: 4px;
+    outline: none;
+}
+
+QListWidget::item,
+QTreeView::item {
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin: 2px 1px;
+    color: var(--text);
+}
+
+QListWidget::item:hover,
+QTreeView::item:hover {
+    background-color: var(--list_item_bg_hover);
+}
+
+QListWidget::item:selected,
+QTreeView::item:selected {
+    background-color: var(--primary);
+    color: rgb(255,255,255);
+    font-weight: 700;
+}
+
+/* ---- Inputs, Combos, SpinBoxes ---- */
+QLineEdit,
+QComboBox,
+QSpinBox,
+QDoubleSpinBox,
+QPlainTextEdit,
+QTextEdit {
+    background-color: var(--input_bg);
+    border: 1px solid var(--grey1);
+    border-radius: 9px;
+    padding: 6px 10px;
+    color: var(--text);
+}
+
+QLineEdit:focus,
+QComboBox:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus {
+    border: 1px solid var(--primary);
+    background-color: var(--input_bg_focus);
+}
+
+QComboBox::drop-down {
+    border: none;
+    padding-right: 6px;
+}
+
+/* ---- Pill Tabs ---- */
+QTabWidget::pane {
+    background-color: var(--grey4);
+    border: 1px solid var(--grey2);
+    border-radius: 12px;
+    padding: 8px;
+}
+
+QTabBar::tab {
+    background-color: var(--grey5);
+    border: 1px solid var(--grey2);
+    border-radius: 9px;
+    padding: 7px 14px;
+    margin-right: 5px;
+    color: var(--text_muted);
+    font-weight: 700;
+}
+
+QTabBar::tab:hover {
+    border-color: var(--primary_light);
+    color: var(--text);
+}
+
+QTabBar::tab:selected {
+    background-color: var(--primary);
+    border-color: var(--primary_light);
+    color: rgb(255,255,255);
+}
+
+/* ---- Sleek Capsule Sliders & Scrollbars ---- */
+QSlider::groove:horizontal {
+    height: 6px;
+    background: var(--grey2);
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background: var(--accent_emerald);
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+    background: rgb(255,255,255);
+    border: 2px solid var(--accent_emerald);
+}
+
+QScrollBar:vertical,
+QScrollBar:horizontal {
+    background: transparent;
+    width: 8px;
+    height: 8px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical,
+QScrollBar::handle:horizontal {
+    background: var(--scrollbar_handle);
+    border-radius: 4px;
+    min-height: 24px;
+    min-width: 24px;
+}
+
+QScrollBar::handle:hover {
+    background: var(--primary);
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+}
+
+/* ---- Clean Dialogs & Preview Frame ---- */
+QDialog {
+    background-color: var(--grey6);
+    background-image: url(theme:Yami/reelux-dotgrid.png);
+    background-repeat: repeat;
+    color: var(--text);
+}
+
+QGroupBox {
+    background-color: var(--grey4);
+    border: 1px solid var(--grey2);
+    border-radius: 12px;
+    margin-top: 14px;
+    padding: 12px;
+    font-weight: 700;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 8px;
+    color: var(--primary_light);
+}
+
+/* ---- About Heading Polish ---- */
+QLabel[class="text-heading"] {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--primary_light);
+    letter-spacing: 0.5px;
+}

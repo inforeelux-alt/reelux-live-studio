@@ -1,0 +1,148 @@
+name: Build Reelux.stream
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build Reelux.stream (macOS arm64)
+    runs-on: macos-26
+    defaults:
+      run:
+        shell: zsh --no-rcs --errexit --pipefail {0}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch plugin submodules (if empty)
+        run: |
+          if [ ! -f plugins/obs-browser/CMakeLists.txt ]; then
+            rm -rf plugins/obs-browser
+            git clone --depth 1 https://github.com/obsproject/obs-browser.git plugins/obs-browser
+          fi
+          if [ ! -f plugins/obs-websocket/CMakeLists.txt ]; then
+            rm -rf plugins/obs-websocket
+            git clone --depth 1 https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
+          fi
+
+      - name: Build Reelux.stream (macOS arm64)
+        uses: ./.github/actions/build-obs
+        with:
+          target: arm64
+          config: RelWithDebInfo
+          codesign: false
+
+      - name: Package Reelux.stream DMG
+        uses: ./.github/actions/package-obs
+        with:
+          target: arm64
+          config: RelWithDebInfo
+          codesign: false
+          notarize: false
+          package: true
+
+      - name: Rename macOS DMG
+        run: |
+          DMG=$(find build_macos -maxdepth 3 -name "*.dmg" | head -n 1)
+          test -n "$DMG"
+          cp "$DMG" "Reelux.stream-macOS-arm64.dmg"
+          ls -lh "Reelux.stream-macOS-arm64.dmg"
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reelux.stream-macOS-arm64
+          path: Reelux.stream-macOS-arm64.dmg
+
+  build-windows:
+    name: Build Reelux.stream (Windows x64)
+    runs-on: windows-2025-vs2026
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch plugin submodules (if empty)
+        run: |
+          if (-not (Test-Path "deps/libdshowcapture/src/dshowcapture.hpp")) {
+            Remove-Item -Recurse -Force "deps/libdshowcapture/src" -ErrorAction SilentlyContinue
+            git clone --depth 1 https://github.com/obsproject/libdshowcapture.git deps/libdshowcapture/src
+          }
+          if (-not (Test-Path "plugins/obs-browser/CMakeLists.txt")) {
+            Remove-Item -Recurse -Force "plugins/obs-browser" -ErrorAction SilentlyContinue
+            git clone --depth 1 https://github.com/obsproject/obs-browser.git plugins/obs-browser
+          }
+          if (-not (Test-Path "plugins/obs-websocket/CMakeLists.txt")) {
+            Remove-Item -Recurse -Force "plugins/obs-websocket" -ErrorAction SilentlyContinue
+            git clone --depth 1 https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
+          }
+
+      - name: Build Reelux.stream (Windows x64)
+        uses: ./.github/actions/build-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+
+      - name: Package Reelux.stream Windows ZIP
+        uses: ./.github/actions/package-obs
+        with:
+          target: x64
+          config: RelWithDebInfo
+          package: true
+
+      - name: Rename Windows ZIP
+        run: |
+          $zip = Get-ChildItem -Path build_x64 -Filter "*.zip" -Recurse | Select-Object -First 1
+          if (-not $zip) { throw "Windows ZIP not found" }
+          Copy-Item $zip.FullName "Reelux.stream-Windows-x64.zip"
+          Get-Item "Reelux.stream-Windows-x64.zip"
+
+      - name: Upload Windows ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reelux.stream-Windows-x64
+          path: Reelux.stream-Windows-x64.zip
+
+  publish-release:
+    name: Publish Public Download Release
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List installers
+        run: ls -lh dist
+
+      - name: Publish latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Reelux.stream — Latest Build
+          body: |
+            Standalone **Reelux.stream** builds featuring the **REELUX Gallery dot-grid console UI**, color-coded modules, and 100% native plugin compatibility.
+
+            - **macOS (Apple Silicon M1/M2/M3/M4):** Download `Reelux.stream-macOS-arm64.dmg`
+            - **Windows (64-bit):** Download `Reelux.stream-Windows-x64.zip`
+
+            *Note: First launch on unsigned macOS builds may require right-click → Open (or System Settings → Privacy & Security → Open Anyway). Based on OBS (GPLv2).*
+          files: |
+            dist/Reelux.stream-macOS-arm64.dmg
+            dist/Reelux.stream-Windows-x64.zip
+          prerelease: false
+          make_latest: true
