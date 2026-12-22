@@ -25,7 +25,7 @@ jobs:
       - name: Ensure release version tag exists
         run: |
           if ! git describe --tags --exact-match >/dev/null 2>&1; then
-            git tag -f 31.0.0 HEAD
+            git tag -f 32.1.0 HEAD
           fi
           git describe --tags --long
 
@@ -85,7 +85,7 @@ jobs:
         run: |
           git describe --tags --exact-match 2>$null
           if ($LASTEXITCODE -ne 0) {
-            git tag -f 31.0.0 HEAD
+            git tag -f 32.1.0 HEAD
           }
           git describe --tags --long
 

@@ -25,8 +25,8 @@ if(NOT DEFINED OBS_VERSION_OVERRIDE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git
       string(REGEX REPLACE "([0-9]+)\\.([0-9]+)\\.([0-9]+).*" "\\1;\\2;\\3" _obs_version_canonical ${_obs_version})
     else()
       # Untagged fork fallback so CMake & native plugins stay compatible
-      set(_obs_version "31.0.0-${_obs_version}")
-      set(_obs_version_canonical "31" "0" "0")
+      set(_obs_version "32.1.0-${_obs_version}")
+      set(_obs_version_canonical "32" "1" "0")
     endif()
   endif()
 elseif(DEFINED OBS_VERSION_OVERRIDE)
