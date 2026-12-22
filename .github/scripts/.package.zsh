@@ -147,8 +147,9 @@ package() {
       cp ${project_root}/cmake/macos/resources/AppIcon.icns obs-studio/.VolumeIcon.icns
       ln -s /Applications obs-studio/Applications
 
-      mkdir -p obs-studio/OBS.app
-      ditto OBS.app obs-studio/OBS.app
+      mkdir -p obs-studio/Reelux.stream.app
+      ditto OBS.app obs-studio/Reelux.stream.app
+      cp ${project_root}/cmake/macos/resources/AppIcon.icns obs-studio/Reelux.stream.app/Contents/Resources/AppIcon.icns || true
 
       local -i _status=0
 
