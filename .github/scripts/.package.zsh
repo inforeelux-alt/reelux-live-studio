@@ -150,6 +150,12 @@ package() {
       mkdir -p obs-studio/Reelux.stream.app
       ditto OBS.app obs-studio/Reelux.stream.app
       cp ${project_root}/cmake/macos/resources/AppIcon.icns obs-studio/Reelux.stream.app/Contents/Resources/AppIcon.icns || true
+      xattr -cr obs-studio/Reelux.stream.app || true
+
+      typeset -gx CODESIGN_IDENT="${CODESIGN_IDENT:--}"
+      typeset -gx CODESIGN_TEAM="$(print "${CODESIGN_IDENT}" | /usr/bin/sed -En 's/.+\((.+)\)/\1/p')"
+      # Re-sign the app bundle after renaming and icon replacement so CodeResources seal stays valid
+      codesign --force --deep --sign "${CODESIGN_IDENT}" obs-studio/Reelux.stream.app
 
       local -i _status=0
 
@@ -161,9 +167,6 @@ package() {
         log_error "Disk image creation failed."
         return 2
       }
-
-      typeset -gx CODESIGN_IDENT="${CODESIGN_IDENT:--}"
-      typeset -gx CODESIGN_TEAM="$(print "${CODESIGN_IDENT}" | /usr/bin/sed -En 's/.+\((.+)\)/\1/p')"
 
       codesign --sign "${CODESIGN_IDENT}" ${output_name}.dmg
 
