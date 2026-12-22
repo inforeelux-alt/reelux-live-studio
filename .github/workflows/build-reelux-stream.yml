@@ -33,11 +33,11 @@ jobs:
         run: |
           if [ ! -f plugins/obs-browser/CMakeLists.txt ]; then
             rm -rf plugins/obs-browser
-            git clone --depth 1 https://github.com/obsproject/obs-browser.git plugins/obs-browser
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-browser.git plugins/obs-browser
           fi
           if [ ! -f plugins/obs-websocket/CMakeLists.txt ]; then
             rm -rf plugins/obs-websocket
-            git clone --depth 1 https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
           fi
 
       - name: Build Reelux.stream (macOS arm64)
@@ -91,17 +91,17 @@ jobs:
 
       - name: Fetch plugin submodules (if empty)
         run: |
-          if (-not (Test-Path "deps/libdshowcapture/src/dshowcapture.hpp")) {
+          if (-not (Test-Path "deps/libdshowcapture/src/external/capture-device-support/Library/EGAVResult.cpp")) {
             Remove-Item -Recurse -Force "deps/libdshowcapture/src" -ErrorAction SilentlyContinue
-            git clone --depth 1 https://github.com/obsproject/libdshowcapture.git deps/libdshowcapture/src
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/libdshowcapture.git deps/libdshowcapture/src
           }
           if (-not (Test-Path "plugins/obs-browser/CMakeLists.txt")) {
             Remove-Item -Recurse -Force "plugins/obs-browser" -ErrorAction SilentlyContinue
-            git clone --depth 1 https://github.com/obsproject/obs-browser.git plugins/obs-browser
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-browser.git plugins/obs-browser
           }
           if (-not (Test-Path "plugins/obs-websocket/CMakeLists.txt")) {
             Remove-Item -Recurse -Force "plugins/obs-websocket" -ErrorAction SilentlyContinue
-            git clone --depth 1 https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
+            git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
           }
 
       - name: Build Reelux.stream (Windows x64)
