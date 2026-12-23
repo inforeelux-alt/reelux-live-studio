@@ -13,6 +13,7 @@ jobs:
   build-macos:
     name: Build Reelux.stream (macOS arm64)
     runs-on: macos-26
+    timeout-minutes: 45
     defaults:
       run:
         shell: zsh --no-rcs --errexit --pipefail {0}
@@ -156,7 +157,7 @@ jobs:
             - **macOS (Apple Silicon M1/M2/M3/M4):** Download `Reelux.stream-macOS-arm64.dmg`
             - **Windows (64-bit):** Download `Reelux.stream-Windows-x64.zip`
 
-            *Note: First launch on unsigned macOS builds may require right-click → Open (or System Settings → Privacy & Security → Open Anyway). Based on OBS (GPLv2).*
+            *Note: First launch on unsigned macOS builds may require right-click → Open (or System Settings → Privacy & Security → Open Anyway).*
           files: |
             dist/Reelux.stream-*
           prerelease: false
