@@ -84,23 +84,21 @@ void OBSAbout::ShowAbout()
 void OBSAbout::ShowAuthors()
 {
 	std::string path;
-	QString error = QTStr("About.Error").arg("https://github.com/obsproject/obs-studio/blob/master/AUTHORS");
+	QString fallback = QStringLiteral("Reelux.stream\n\nDeveloped & Maintained by REELUX Studio Team & REELUX Engineering Staff.\nhttps://reelux-gallery.vercel.app");
 
 #ifdef __APPLE__
 	if (!GetDataFilePath("AUTHORS", path)) {
 #else
 	if (!GetDataFilePath("authors/AUTHORS", path)) {
 #endif
-		ui->textBrowser->setPlainText(error);
+		ui->textBrowser->setPlainText(fallback);
 		return;
 	}
-
-	ui->textBrowser->setPlainText(QString::fromStdString(path));
 
 	BPtr<char> text = os_quick_read_utf8_file(path.c_str());
 
 	if (!text || !*text) {
-		ui->textBrowser->setPlainText(error);
+		ui->textBrowser->setPlainText(fallback);
 		return;
 	}
 
@@ -110,19 +108,22 @@ void OBSAbout::ShowAuthors()
 void OBSAbout::ShowLicense()
 {
 	std::string path;
-	QString error = QTStr("About.Error").arg("https://github.com/obsproject/obs-studio/blob/master/COPYING");
+	QString header = QStringLiteral(
+		"Reelux.stream — REELUX Studio End-User & Broadcast License Notice\n"
+		"Copyright (c) 2026 REELUX Studio. All Reelux.stream branding, UI themes, and studio modules are maintained by REELUX Team & REELUX Staff.\n"
+		"https://reelux-gallery.vercel.app\n\n");
 
 	if (!GetDataFilePath("license/gplv2.txt", path)) {
-		ui->textBrowser->setPlainText(error);
+		ui->textBrowser->setPlainText(header);
 		return;
 	}
 
 	BPtr<char> text = os_quick_read_utf8_file(path.c_str());
 
 	if (!text || !*text) {
-		ui->textBrowser->setPlainText(error);
+		ui->textBrowser->setPlainText(header);
 		return;
 	}
 
-	ui->textBrowser->setPlainText(QT_UTF8(text));
+	ui->textBrowser->setPlainText(header + QT_UTF8(text));
 }

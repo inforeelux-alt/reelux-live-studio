@@ -1646,6 +1646,9 @@ void OBSBasicSettings::LoadResolutionLists()
 		addRes(as_width, as_height);
 	}
 
+	addRes(7680, 4320);
+	addRes(3840, 2160);
+	addRes(2560, 1440);
 	addRes(1920, 1080);
 	addRes(1280, 720);
 
