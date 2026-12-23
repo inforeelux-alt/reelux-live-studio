@@ -133,6 +133,7 @@ jobs:
   publish-release:
     name: Publish Public Download Release
     needs: [build-macos, build-windows]
+    if: ${{ always() && (needs.build-macos.result == 'success' || needs.build-windows.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all installers
@@ -157,7 +158,6 @@ jobs:
 
             *Note: First launch on unsigned macOS builds may require right-click → Open (or System Settings → Privacy & Security → Open Anyway). Based on OBS (GPLv2).*
           files: |
-            dist/Reelux.stream-macOS-arm64.dmg
-            dist/Reelux.stream-Windows-x64.zip
+            dist/Reelux.stream-*
           prerelease: false
           make_latest: true

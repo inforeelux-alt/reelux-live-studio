@@ -51,9 +51,9 @@ function Package {
     $CommitDistance = $Tokens[-2]
 
     if ( $CommitDistance -gt 0 ) {
-        $OutputName = "obs-studio-${CommitVersion}-${CommitHash}"
+        $OutputName = "Reelux.stream-${CommitVersion}-${CommitHash}"
     } else {
-        $OutputName = "obs-studio-${CommitVersion}"
+        $OutputName = "Reelux.stream-${CommitVersion}"
     }
 
     $CpackArgs = @(
@@ -64,14 +64,18 @@ function Package {
         $CpackArgs += ('--verbose')
     }
 
-    Log-Group "Packaging obs-studio..."
+    Log-Group "Packaging Reelux.stream..."
 
     Push-Location -Stack PackageTemp "build_${Target}"
 
     cpack @CpackArgs
 
-    $Package = Get-ChildItem -filter "obs-studio-*-windows-${Target}.zip" -File
-    Move-Item -Path $Package -Destination "${OutputName}-windows-${Target}.zip"
+    $Package = Get-ChildItem -filter "*-windows-${Target}.zip" -File | Select-Object -First 1
+    if ( -not $Package ) { throw "No *-windows-${Target}.zip produced by cpack" }
+    $DestName = "${OutputName}-windows-${Target}.zip"
+    if ( $Package.Name -ne $DestName ) {
+        Move-Item -Force -Path $Package.FullName -Destination $DestName
+    }
 
     Pop-Location -Stack PackageTemp
 }
