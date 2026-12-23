@@ -13,13 +13,23 @@
 	<key>LSAppNapIsDisabled</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Reelux.stream needs local network access to receive NDI, DroidCam, WebSocket, and companion feeds.</string>
+	<string>Reelux.stream needs local network access to receive NDI, Wireless Phone QR Camera, WebSocket, and companion feeds.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ndi._tcp</string>
 		<string>_http._tcp</string>
+		<string>_https._tcp</string>
 		<string>_obs-websocket._tcp</string>
+		<string>_reelux._tcp</string>
+		<string>_mdns._udp</string>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>SUFeedURL</key>
 	<string>${SPARKLE_APPCAST_URL}</string>
 	<key>SUPublicEDKey</key>

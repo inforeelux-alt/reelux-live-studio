@@ -1134,6 +1134,15 @@ void OBSBasic::OBSInit()
 					      this);
 		ui->menuDocks->insertAction(ui->scenesDock->toggleViewAction(), action);
 		connect(action, &QAction::triggered, this, &OBSBasic::ManageExtraBrowserDocks);
+
+		QAction *qrCamDockAction = new QAction(QStringLiteral("Phone QR Camera (Wireless)"), this);
+		ui->menuDocks->insertAction(ui->scenesDock->toggleViewAction(), qrCamDockAction);
+		connect(qrCamDockAction, &QAction::triggered, this, &OBSBasic::OpenPhoneQRCameraDock);
+
+		QAction *qrCamSourceAction = new QAction(QStringLiteral("Add Phone QR Camera to Current Scene"), this);
+		ui->menuDocks->insertAction(ui->scenesDock->toggleViewAction(), qrCamSourceAction);
+		connect(qrCamSourceAction, &QAction::triggered, this, &OBSBasic::AddPhoneQRCameraSource);
+
 		ui->menuDocks->insertSeparator(ui->scenesDock->toggleViewAction());
 
 		LoadExtraBrowserDocks();

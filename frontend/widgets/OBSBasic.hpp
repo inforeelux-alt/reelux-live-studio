@@ -367,6 +367,9 @@ private:
 	void SaveExtraBrowserDocks();
 	void ManageExtraBrowserDocks();
 	void AddExtraBrowserDock(const QString &title, const QString &url, const QString &uuid, bool firstCreate);
+	QString GetOrCreatePhoneQRCamRoom();
+	void OpenPhoneQRCameraDock();
+	void AddPhoneQRCameraSource();
 #endif
 
 public:

@@ -149,16 +149,35 @@ package() {
 
       mkdir -p obs-studio/Reelux.stream.app
       ditto OBS.app obs-studio/Reelux.stream.app
-      /usr/libexec/PlistBuddy -c "Set :CFBundleName Reelux.stream" obs-studio/Reelux.stream.app/Contents/Info.plist 2>/dev/null || true
-      /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Reelux.stream" obs-studio/Reelux.stream.app/Contents/Info.plist 2>/dev/null || true
-      /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright 'Copyright © 2026 REELUX Studio'" obs-studio/Reelux.stream.app/Contents/Info.plist 2>/dev/null || true
+      local plist="obs-studio/Reelux.stream.app/Contents/Info.plist"
+      /usr/libexec/PlistBuddy -c "Set :CFBundleName Reelux.stream" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Reelux.stream" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright 'Copyright © 2026 REELUX Studio'" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Reelux.stream needs local network access to receive NDI, Wireless Phone QR Camera, WebSocket, and companion feeds.'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Delete :NSBonjourServices" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:0 string '_ndi._tcp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:1 string '_http._tcp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:2 string '_https._tcp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:3 string '_obs-websocket._tcp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:4 string '_reelux._tcp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:5 string '_mdns._udp'" "${plist}"
+      /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "${plist}" 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "${plist}"
+      /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "${plist}"
       cp ${project_root}/cmake/macos/resources/AppIcon.icns obs-studio/Reelux.stream.app/Contents/Resources/AppIcon.icns || true
       xattr -cr obs-studio/Reelux.stream.app || true
 
       typeset -gx CODESIGN_IDENT="${CODESIGN_IDENT:--}"
       typeset -gx CODESIGN_TEAM="$(print "${CODESIGN_IDENT}" | /usr/bin/sed -En 's/.+\((.+)\)/\1/p')"
-      # Re-sign the app bundle after renaming and icon replacement so CodeResources seal stays valid
-      codesign --force --deep --sign "${CODESIGN_IDENT}" obs-studio/Reelux.stream.app
+      local ent_file="${project_root}/frontend/cmake/macos/entitlements.plist"
+      # Re-sign helper bundles & main app with full camera/mic/network/library entitlements
+      for helper in obs-studio/Reelux.stream.app/Contents/Frameworks/OBS*.app(N); do
+        codesign --force --deep --entitlements "${ent_file}" --sign "${CODESIGN_IDENT}" "${helper}" || true
+      done
+      codesign --force --deep --entitlements "${ent_file}" --sign "${CODESIGN_IDENT}" obs-studio/Reelux.stream.app
 
       local -i _status=0
 

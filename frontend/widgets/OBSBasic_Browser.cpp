@@ -161,6 +161,69 @@ void OBSBasic::AddExtraBrowserDock(const QString &title, const QString &url, con
 		dock->setVisible(true);
 	}
 }
+
+QString OBSBasic::GetOrCreatePhoneQRCamRoom()
+{
+	const char *saved = config_get_string(App()->GetUserConfig(), "BasicWindow", "PhoneQRCamRoom");
+	QString room = saved ? QString::fromUtf8(saved).trimmed() : QString();
+	if (room.length() < 6) {
+		room = QUuid::createUuid().toString(QUuid::WithoutBraces).remove('-').left(8).toUpper();
+		config_set_string(App()->GetUserConfig(), "BasicWindow", "PhoneQRCamRoom", QT_TO_UTF8(room));
+		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
+	}
+	return room;
+}
+
+void OBSBasic::OpenPhoneQRCameraDock()
+{
+	for (const auto &dockPtr : extraBrowserDocks) {
+		QDockWidget *d = dockPtr.get();
+		if (d && d->property("uuid").toString() == QStringLiteral("reeluxphoneqrcam")) {
+			d->setVisible(true);
+			d->raise();
+			return;
+		}
+	}
+	QString room = GetOrCreatePhoneQRCamRoom();
+	QString dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
+	AddExtraBrowserDock(QStringLiteral("Phone QR Camera"), dockUrl, QStringLiteral("reeluxphoneqrcam"), true);
+}
+
+void OBSBasic::AddPhoneQRCameraSource()
+{
+	OpenPhoneQRCameraDock();
+	OBSScene scene = GetCurrentScene();
+	if (!scene)
+		return;
+
+	QString room = GetOrCreatePhoneQRCamRoom();
+	QString viewUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-view.html?room=%1").arg(room);
+
+	OBSSourceAutoRelease existing = obs_get_source_by_name("Phone QR Camera");
+	if (existing) {
+		OBSDataAutoRelease curSettings = obs_source_get_settings(existing);
+		obs_data_set_string(curSettings, "url", QT_TO_UTF8(viewUrl));
+		obs_data_set_int(curSettings, "width", 1920);
+		obs_data_set_int(curSettings, "height", 1080);
+		obs_data_set_bool(curSettings, "reroute_audio", true);
+		obs_source_update(existing, curSettings);
+		if (!obs_scene_find_source(scene, "Phone QR Camera")) {
+			obs_scene_add(scene, existing);
+		}
+		return;
+	}
+
+	OBSDataAutoRelease settings = obs_data_create();
+	obs_data_set_string(settings, "url", QT_TO_UTF8(viewUrl));
+	obs_data_set_int(settings, "width", 1920);
+	obs_data_set_int(settings, "height", 1080);
+	obs_data_set_bool(settings, "reroute_audio", true);
+	obs_data_set_bool(settings, "shutdown", false);
+	OBSSourceAutoRelease src = obs_source_create("browser_source", "Phone QR Camera", settings, nullptr);
+	if (src) {
+		obs_scene_add(scene, src);
+	}
+}
 #endif
 
 static std::string GenId()
