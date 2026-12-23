@@ -71,6 +71,7 @@ function(set_target_properties_obs target)
                    INFOPLIST_KEY_NSMicrophoneUsageDescription "Reelux.stream needs to access the microphone to enable audio input."
                    INFOPLIST_KEY_NSAppleEventsUsageDescription "Reelux.stream needs to access background events to enable hotkeys while not in focus."
                    INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription "A webpage in Reelux.stream is trying to access Bluetooth. Reelux.stream will never need access. We recommend denying this request."
+                   INFOPLIST_KEY_NSLocalNetworkUsageDescription "Reelux.stream needs local network access to receive NDI, DroidCam, WebSocket, and companion feeds."
       )
 
       get_property(obs_dependencies GLOBAL PROPERTY _OBS_DEPENDENCIES)
