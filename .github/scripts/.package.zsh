@@ -149,6 +149,8 @@ package() {
 
       mkdir -p obs-studio/Reelux.stream.app
       ditto OBS.app obs-studio/Reelux.stream.app
+      /usr/libexec/PlistBuddy -c "Set :CFBundleName Reelux.stream" obs-studio/Reelux.stream.app/Contents/Info.plist 2>/dev/null || true
+      /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Reelux.stream" obs-studio/Reelux.stream.app/Contents/Info.plist 2>/dev/null || true
       cp ${project_root}/cmake/macos/resources/AppIcon.icns obs-studio/Reelux.stream.app/Contents/Resources/AppIcon.icns || true
       xattr -cr obs-studio/Reelux.stream.app || true
 

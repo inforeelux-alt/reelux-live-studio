@@ -64,6 +64,7 @@ function(set_target_properties_obs target)
                    CLANG_ENABLE_OBJC_ARC YES
                    SKIP_INSTALL NO
                    INSTALL_PATH "$(LOCAL_APPS_DIR)"
+                   INFOPLIST_KEY_CFBundleName "Reelux.stream"
                    INFOPLIST_KEY_CFBundleDisplayName "Reelux.stream"
                    INFOPLIST_KEY_NSHumanReadableCopyright "(c) 2026 REELUX Studio (based on OBS, GPLv2)"
                    INFOPLIST_KEY_NSCameraUsageDescription "Reelux.stream needs to access the camera to enable camera sources to work."
