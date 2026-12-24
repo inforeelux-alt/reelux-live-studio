@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phone QR Camera — Reelux.stream</title>
+  <style>
+    :root { --bg: #0c0c10; --surface: rgba(28, 28, 36, 0.92); --border: rgba(255, 255, 255, 0.1); --text: #f5f5f7; --muted: #9a9aa6; --accent: #0a84ff; --emerald: #30d158; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; font-size: 13px; }
+    .wrap { padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 420px; margin: 0 auto; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .head { display: flex; align-items: center; justify-content: space-between; }
+    .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+    .pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+    .pill.live { background: rgba(48, 209, 88, 0.18); color: #75f092; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .qr-box { display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .qr-frame { background: #fff; padding: 8px; border-radius: 10px; flex-shrink: 0; display: flex; min-width: 142px; min-height: 142px; align-items: center; justify-content: center; }
+    .desc { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .desc strong { color: #fff; }
+    .row { display: flex; gap: 6px; }
+    input { flex: 1; background: rgba(0,0,0,0.35); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 11.5px; outline: none; min-width: 0; }
+    button { background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    button:hover { background: rgba(255,255,255,0.16); }
+    button.pri { background: var(--accent); border-color: transparent; color: #fff; }
+    .preview-wrap { aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">
+        <div class="title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Phone QR Camera</span>
+        </div>
+        <span class="pill" id="statusPill"><span class="dot"></span><span id="statusTxt">Ready to Scan</span></span>
+      </div>
+
+      <div class="qr-box">
+        <div class="qr-frame" id="qrMount"></div>
+        <div class="desc">
+          Scan with your <strong>iPhone or Android camera</strong>. Connects over same Wi-Fi directly into <strong>Reelux.stream</strong> — no DroidCam or USB needed.
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Mobile Camera URL / Scene Source URL</div>
+        <div class="row">
+          <input id="viewUrlInput" readonly />
+          <button class="pri" id="copyBtn">Copy</button>
+          <button id="reloadBtn" title="Reconnect">Refresh</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="head"><strong style="font-size:12px;color:var(--muted);">LIVE MONITOR PREVIEW</strong><span style="font-size:11px;color:var(--muted);" id="roomLbl"></span></div>
+      <div class="preview-wrap">
+        <iframe id="monitorFrame" allow="autoplay; camera; microphone" style="width:100%;height:100%;border:0;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    // Embedded offline Model-2 Byte QR SVG generator (works with zero internet / zero chrome-error!)
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    for (let x = 1, i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+    function rsPoly(ec) { let p = [1]; for (let i = 0; i < ec; i++) { const n = new Array(p.length + 1).fill(0); for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); } p = n; } return p; }
+    function rsEncode(data, ec) { const gen = rsPoly(ec), res = new Uint8Array(data.length + ec); res.set(data); for (let i = 0; i < data.length; i++) { const f = res[i]; if (f) for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f); } return res.slice(data.length); }
+    const VERSIONS = [[1,21,16,10,1,[]],[2,25,28,16,1,[6,18]],[3,29,44,26,1,[6,22]],[4,33,64,18,2,[6,26]],[5,37,86,24,2,[6,30]],[6,41,108,16,4,[6,34]],[7,45,124,18,4,[6,22,38]]];
+    function renderQrSvg(text, px) {
+      const bytes = new TextEncoder().encode(text);
+      const spec = VERSIONS.find((v) => v[2] >= bytes.length + 2) || VERSIONS[VERSIONS.length - 1];
+      const [ver, size, dataCap, ecPerBlock, blocks, align] = spec;
+      const bits = [], push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      push(0b0100, 4); const count = Math.min(bytes.length, dataCap - 2); push(count, 8);
+      for (let i = 0; i < count; i++) push(bytes[i], 8);
+      push(0, Math.min(4, dataCap * 8 - bits.length));
+      while (bits.length % 8) bits.push(0);
+      const cw = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cw.push(b); }
+      for (let pi = 0; cw.length < dataCap; pi++) cw.push(pi % 2 ? 0x11 : 0xec);
+      const bs = Math.floor(dataCap / blocks), ex = dataCap % blocks, dB = [], eB = [];
+      let off = 0;
+      for (let b = 0; b < blocks; b++) { const l = bs + (b >= blocks - ex ? 1 : 0); const s = Uint8Array.from(cw.slice(off, off + l)); off += l; dB.push(s); eB.push(rsEncode(s, ecPerBlock)); }
+      const full = [];
+      for (let i = 0; i < bs + 1; i++) for (let b = 0; b < blocks; b++) if (i < dB[b].length) full.push(dB[b][i]);
+      for (let i = 0; i < ecPerBlock; i++) for (let b = 0; b < blocks; b++) full.push(eB[b][i]);
+      const fb = []; for (const x of full) push.call(null, x, 8);
+      const g = Array.from({ length: size }, () => Array(size).fill(null));
+      const setF = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) g[r][c] = v ? 1 : 0; };
+      const finder = (r0, c0) => { for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) { if (r0 + r < 0 || r0 + r >= size || c0 + c < 0 || c0 + c >= size) continue; const on = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)); g[r0 + r][c0 + c] = on ? 1 : 0; } };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+      setF(size - 8, 8, 1);
+      for (const r0 of align) for (const c0 of align) { if (g[r0][c0] !== null) continue; for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) g[r0 + r][c0 + c] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0; }
+      const fmt = [1,0,1,0,1,0,0,0,0,0,1,0,0,1,0];
+      for (let i = 0; i < 6; i++) { g[8][i] = fmt[i]; g[size - 1 - i][8] = fmt[i]; }
+      g[8][7] = fmt[6]; g[size - 7][8] = fmt[6]; g[8][8] = fmt[7]; g[8][size - 8] = fmt[7]; g[7][8] = fmt[8]; g[8][size - 7] = fmt[8];
+      for (let i = 9; i < 15; i++) { g[14 - i][8] = fmt[i]; g[8][size - 15 + i] = fmt[i]; }
+      let bi = 0, up = true;
+      const finalBits = [];
+      for (const x of full) for (let k = 7; k >= 0; k--) finalBits.push((x >> k) & 1);
+      for (let col = size - 1; col >= 1; col -= 2) {
+        if (col === 6) col--;
+        for (let i = 0; i < size; i++) {
+          const r = up ? size - 1 - i : i;
+          for (let d = 0; d < 2; d++) {
+            const c = col - d;
+            if (g[r][c] !== null) continue;
+            const bit = bi < finalBits.length ? finalBits[bi++] : 0;
+            g[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+          }
+        }
+        up = !up;
+      }
+      const q = 2, vb = size + q * 2;
+      let rects = '';
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (g[r][c] === 1) rects += `<rect x="${c + q}" y="${r + q}" width="1" height="1"/>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#fff"/><g fill="#111">${rects}</g></svg>`;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const room = (params.get('room') || 'REELUXCAM1').replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
+    const base = 'https://reelux-gallery.vercel.app';
+    const mobileUrl = `${base}/cam.html?room=${encodeURIComponent(room)}`;
+    const viewUrl = `${base}/cam-view.html?room=${encodeURIComponent(room)}`;
+
+    document.getElementById('qrMount').innerHTML = renderQrSvg(mobileUrl, 130);
+    document.getElementById('viewUrlInput').value = mobileUrl;
+    document.getElementById('roomLbl').textContent = `Room ${room}`;
+    document.getElementById('monitorFrame').src = `${viewUrl}&preview=1`;
+
+    document.getElementById('copyBtn').onclick = () => {
+      navigator.clipboard?.writeText(mobileUrl);
+      document.getElementById('copyBtn').textContent = 'Copied!';
+      setTimeout(() => (document.getElementById('copyBtn').textContent = 'Copy'), 1500);
+    };
+    document.getElementById('reloadBtn').onclick = () => {
+      document.getElementById('monitorFrame').src = `${viewUrl}&preview=1&t=${Date.now()}`;
+    };
+
+    async function pollStatus() {
+      try {
+        const r = await fetch(`${base}/api/presenter/cam/signal?room=${encodeURIComponent(room)}`, { cache: 'no-store' });
+        const d = await r.json();
+        const connected = d && d.phoneAt && (Date.now() - d.phoneAt) < 16000 && Boolean(d.offer);
+        document.getElementById('statusPill').classList.toggle('live', Boolean(connected));
+        document.getElementById('statusTxt').textContent = connected ? 'Phone Camera Live' : 'Ready to Scan';
+      } catch {
+        document.getElementById('statusTxt').textContent = 'Scan QR on Phone';
+      }
+    }
+    pollStatus();
+    setInterval(pollStatus, 2500);
+  })();
+  </script>
+</body>
+</html>

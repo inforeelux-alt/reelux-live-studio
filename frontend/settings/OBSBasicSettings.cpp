@@ -1541,6 +1541,18 @@ void OBSBasicSettings::ResetDownscales(uint32_t cx, uint32_t cy, bool ignoreAllS
 		}
 	}
 
+	if (!lockedOutputRes) {
+		for (const auto &[w, h] : {std::pair{7680, 4320}, std::pair{3840, 2160}, std::pair{2560, 1440},
+					   std::pair{1920, 1080}, std::pair{1280, 720}}) {
+			QString extraRes = ResString(w, h).c_str();
+			if (ui->outputResolution->findText(extraRes) == -1) {
+				ui->outputResolution->addItem(extraRes);
+				ui->advOutRescale->addItem(extraRes);
+				ui->advOutRecRescale->addItem(extraRes);
+			}
+		}
+	}
+
 	string res = ResString(cx, cy);
 
 	if (!lockedOutputRes) {

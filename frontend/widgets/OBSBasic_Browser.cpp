@@ -25,6 +25,7 @@
 #include <qt-wrappers.hpp>
 
 #include <QDir>
+#include <QUrl>
 
 using namespace json11;
 #endif
@@ -185,7 +186,14 @@ void OBSBasic::OpenPhoneQRCameraDock()
 		}
 	}
 	QString room = GetOrCreatePhoneQRCamRoom();
-	QString dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
+	std::string localDockPath;
+	QString dockUrl;
+	if (GetDataFilePath("phone-qr-cam-dock.html", localDockPath)) {
+		dockUrl = QUrl::fromLocalFile(QString::fromUtf8(localDockPath.c_str())).toString() +
+			  QStringLiteral("?room=%1").arg(room);
+	} else {
+		dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
+	}
 	AddExtraBrowserDock(QStringLiteral("Phone QR Camera"), dockUrl, QStringLiteral("reeluxphoneqrcam"), true);
 }
 
