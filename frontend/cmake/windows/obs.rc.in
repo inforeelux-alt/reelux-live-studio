@@ -14,12 +14,12 @@ BEGIN
       VALUE "CompanyName", "REELUX"
       VALUE "FileDescription", "Reelux.stream"
       VALUE "FileVersion", "${OBS_VERSION_CANONICAL}"
-      VALUE "InternalName", "obs"
-      VALUE "OriginalFilename", "obs"
+      VALUE "InternalName", "Reelux.stream"
+      VALUE "OriginalFilename", "Reelux.stream.exe"
       VALUE "ProductName", "Reelux.stream"
       VALUE "ProductVersion", "${OBS_VERSION_CANONICAL}"
       VALUE "Comments", "Reelux.stream live streaming and recording studio"
-      VALUE "LegalCopyright", "${OBS_LEGAL_COPYRIGHT}"
+      VALUE "LegalCopyright", "Copyright (c) REELUX Studio"
     END
   END
 

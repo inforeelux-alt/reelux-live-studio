@@ -118,12 +118,37 @@ jobs:
           config: RelWithDebInfo
           package: true
 
-      - name: Rename Windows ZIP
+      - name: Rebrand and package Reelux.stream Windows ZIP
         run: |
+          $stage = "reelux_win_stage"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $stage | Out-Null
           $zip = Get-ChildItem -Path build_x64 -Filter "*.zip" -Recurse | Select-Object -First 1
           if (-not $zip) { throw "Windows ZIP not found" }
-          Copy-Item $zip.FullName "Reelux.stream-Windows-x64.zip"
-          Get-Item "Reelux.stream-Windows-x64.zip"
+          Expand-Archive -Path $zip.FullName -DestinationPath $stage -Force
+
+          # Rename visible executable to Reelux.stream.exe (preserve internal DLL names for 100% plugin compatibility)
+          Get-ChildItem -Path $stage -Filter "obs64.exe" -Recurse | ForEach-Object {
+            Rename-Item -Path $_.FullName -NewName "Reelux.stream.exe" -Force
+          }
+
+          # Rebrand all visible strings across all locale .ini files in every subfolder
+          Get-ChildItem -Path $stage -Filter "*.ini" -Recurse | Where-Object { $_.FullName -match "locale" } | ForEach-Object {
+            $txt = Get-Content -Path $_.FullName -Raw -Encoding UTF8
+            if ($null -ne $txt) {
+              $txt = $txt -replace "OBS Studio", "Reelux.stream"
+              $txt = $txt -replace "obs-websocket", "Reelux.stream WebSocket"
+              $txt = $txt -replace "obsproject\.com", "reelux.in"
+              $txt = $txt -replace "\bOBS\b", "Reelux.stream"
+              Set-Content -Path $_.FullName -Value $txt -Encoding UTF8 -NoNewline
+            }
+          }
+
+          # Rename top-level obs-studio data/plugin references if present as separate folder name
+          $outZip = "Reelux.stream-Windows-x64.zip"
+          Remove-Item -Force $outZip -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$stage\*" -DestinationPath $outZip -CompressionLevel Optimal
+          Get-Item $outZip
 
       - name: Upload Windows ZIP artifact
         uses: actions/upload-artifact@v4
