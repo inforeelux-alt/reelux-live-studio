@@ -150,6 +150,67 @@ jobs:
           Compress-Archive -Path "$stage\*" -DestinationPath $outZip -CompressionLevel Optimal
           Get-Item $outZip
 
+          # Build direct Windows EXE installer (NSIS) so users can double-click to install
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            if (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") {
+              $env:Path += ";C:\Program Files (x86)\NSIS"
+            } else {
+              choco install nsis -y --no-progress
+              $env:Path += ";C:\Program Files (x86)\NSIS"
+            }
+          }
+          $nsi = @"
+!include "MUI2.nsh"
+Name "Reelux.stream"
+OutFile "Reelux.stream-Windows-x64-Setup.exe"
+InstallDir "`$PROGRAMFILES64\Reelux.stream"
+InstallDirRegKey HKLM "Software\REELUX\Reelux.stream" "InstallDir"
+RequestExecutionLevel admin
+SetCompressor /SOLID lzma
+
+!define MUI_ABORTWARNING
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "`$INSTDIR\bin\64bit\Reelux.stream.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS ""
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+Section "Reelux.stream"
+  SetOutPath "`$INSTDIR"
+  File /r "reelux_win_stage\*.*"
+  WriteRegStr HKLM "Software\REELUX\Reelux.stream" "InstallDir" "`$INSTDIR"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream" "DisplayName" "Reelux.stream"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream" "Publisher" "REELUX Studio"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream" "UninstallString" "`$INSTDIR\Uninstall.exe"
+  WriteUninstaller "`$INSTDIR\Uninstall.exe"
+  CreateDirectory "`$SMPROGRAMS\Reelux.stream"
+  SetOutPath "`$INSTDIR\bin\64bit"
+  CreateShortCut "`$SMPROGRAMS\Reelux.stream\Reelux.stream.lnk" "`$INSTDIR\bin\64bit\Reelux.stream.exe" "" "`$INSTDIR\bin\64bit\Reelux.stream.exe" 0
+  CreateShortCut "`$DESKTOP\Reelux.stream.lnk" "`$INSTDIR\bin\64bit\Reelux.stream.exe" "" "`$INSTDIR\bin\64bit\Reelux.stream.exe" 0
+SectionEnd
+
+Section "Uninstall"
+  Delete "`$DESKTOP\Reelux.stream.lnk"
+  RMDir /r "`$SMPROGRAMS\Reelux.stream"
+  RMDir /r "`$INSTDIR"
+  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream"
+  DeleteRegKey HKLM "Software\REELUX\Reelux.stream"
+SectionEnd
+"@
+          Set-Content -Path "reelux-installer.nsi" -Value $nsi -Encoding UTF8
+          makensis "reelux-installer.nsi"
+          Get-Item "Reelux.stream-Windows-x64-Setup.exe"
+
+      - name: Upload Windows Installer EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reelux.stream-Windows-x64-Setup
+          path: Reelux.stream-Windows-x64-Setup.exe
+
       - name: Upload Windows ZIP artifact
         uses: actions/upload-artifact@v4
         with:
@@ -180,7 +241,8 @@ jobs:
             Standalone **Reelux.stream** builds featuring the **REELUX Gallery dot-grid console UI**, color-coded modules, and 100% native plugin compatibility.
 
             - **macOS (Apple Silicon M1/M2/M3/M4):** Download `Reelux.stream-macOS-arm64.dmg`
-            - **Windows (64-bit):** Download `Reelux.stream-Windows-x64.zip`
+            - **Windows (64-bit Installer):** Download `Reelux.stream-Windows-x64-Setup.exe` (double-click to install with Desktop & Start Menu shortcuts)
+            - **Windows (64-bit Portable ZIP):** Download `Reelux.stream-Windows-x64.zip`
 
             *Note: First launch on unsigned macOS builds may require right-click → Open (or System Settings → Privacy & Security → Open Anyway).*
           files: |
