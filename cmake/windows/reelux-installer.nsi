@@ -28,6 +28,10 @@ VIAddVersionKey "FileVersion" "32.1.0.0"
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Reelux.stream"
+  ; Clean previous binaries/plugins first so mismatched DLLs from older updates can never cause Entry Point errors
+  RMDir /r "$INSTDIR\bin"
+  RMDir /r "$INSTDIR\data"
+  RMDir /r "$INSTDIR\obs-plugins"
   SetOutPath "$INSTDIR"
   File /r "reelux_win_stage\*.*"
   ; Auto-install Visual C++ Redistributable (x64) silently to prevent missing MSVCP140.dll / VCRUNTIME140.dll
