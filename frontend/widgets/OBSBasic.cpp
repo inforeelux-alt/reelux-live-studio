@@ -1256,6 +1256,57 @@ void OBSBasic::OBSInit()
 	ui->sideDocks->setChecked(sideDocks);
 	setDockCornersVertical(sideDocks);
 
+	// One-time exact macOS Studio layout parity for Windows & fresh installs
+	if (!config_get_bool(App()->GetUserConfig(), "BasicWindow", "ReeluxLayoutV2")) {
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "ReeluxLayoutV2", true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "SideDocks", true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "PreviewProgramMode", true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "SwapScenesMode", true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "gridMode", true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "SysTrayEnabled", false);
+		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
+
+		ui->sideDocks->setChecked(true);
+		setDockCornersVertical(true);
+		ui->scenes->setGridMode(true);
+		ui->actionSceneGridMode->setChecked(true);
+		SetPreviewProgramMode(true);
+
+		// Remove any bad stacking/tabbing (e.g. Controls/Transitions overlapping on Windows)
+		addDockWidget(Qt::LeftDockWidgetArea, ui->scenesDock);
+		addDockWidget(Qt::LeftDockWidgetArea, ui->sourcesDock);
+		splitDockWidget(ui->scenesDock, ui->sourcesDock, Qt::Vertical);
+		ui->scenesDock->setVisible(true);
+		ui->sourcesDock->setVisible(true);
+
+		addDockWidget(Qt::BottomDockWidgetArea, ui->mixerDock);
+		addDockWidget(Qt::BottomDockWidgetArea, ui->transitionsDock);
+		addDockWidget(Qt::BottomDockWidgetArea, controlsDock);
+		splitDockWidget(ui->mixerDock, ui->transitionsDock, Qt::Horizontal);
+		splitDockWidget(ui->transitionsDock, controlsDock, Qt::Horizontal);
+		ui->mixerDock->setVisible(true);
+		ui->transitionsDock->setVisible(true);
+		controlsDock->setVisible(true);
+
+		// Pin Phone QR Camera dock cleanly on the right column
+		for (const auto &dockPtr : extraBrowserDocks) {
+			QDockWidget *d = dockPtr.get();
+			if (d && d->property("uuid").toString() == QStringLiteral("reeluxphoneqrcam")) {
+				addDockWidget(Qt::RightDockWidgetArea, d);
+				d->setVisible(true);
+				d->raise();
+				resizeDocks({d}, {320}, Qt::Horizontal);
+				break;
+			}
+		}
+
+		// Match clean macOS proportions
+		resizeDocks({ui->scenesDock}, {230}, Qt::Horizontal);
+		resizeDocks({ui->mixerDock, ui->transitionsDock, controlsDock}, {420, 260, 280}, Qt::Horizontal);
+		resizeDocks({ui->mixerDock}, {240}, Qt::Vertical);
+		SaveExtraBrowserDocks();
+	}
+
 	SystemTray(true);
 
 	TaskbarOverlayInit();
