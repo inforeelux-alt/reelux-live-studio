@@ -44,6 +44,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
@@ -184,17 +185,16 @@ void OBSBasic::ShowWhatsNew(const QString &url)
 
 void OBSBasic::TimedCheckForUpdates()
 {
-	// Updates run ONLY when the user manually triggers Check for Updates.
-	// Never auto-update or show upstream OBS Studio popups.
-	return;
+	if (App()->IsUpdaterDisabled())
+		return;
+	// Silently check ONLY Reelux.stream's GitHub Releases (never upstream obsproject.com / OBS Studio)
+	CheckForUpdates(false);
 }
 
 void OBSBasic::CheckForUpdates(bool manualUpdate)
 {
-	if (!manualUpdate)
-		return;
 	// Completely disable upstream obsproject.com / Sparkle OBS Studio popups on both macOS and Windows.
-	// Check only Reelux.stream's official GitHub release when manually triggered.
+	// Check only Reelux.stream's official GitHub release.
 	if (ui->actionCheckForUpdates)
 		ui->actionCheckForUpdates->setEnabled(false);
 
@@ -245,11 +245,21 @@ void OBSBasic::CheckForUpdates(bool manualUpdate)
 		if (!manualUpdate && assetStamp == QString::fromUtf8(prevTag.c_str()))
 			return;
 
+		// Show branded in-app Reelux.stream update prompt (never OBS Studio!)
+		QMessageBox::StandardButton choice = QMessageBox::question(
+			this,
+			QStringLiteral("Reelux.stream Update Available"),
+			QStringLiteral("A new update for Reelux.stream is available.\n\nYour custom scenes, settings, and branding will be preserved.\n\nUpdate Reelux.stream now?"),
+			QMessageBox::Yes | QMessageBox::No,
+			QMessageBox::Yes);
 		config_set_string(App()->GetAppConfig(), "General", "LastReeluxReleaseStamp", QT_TO_UTF8(assetStamp));
+		if (choice != QMessageBox::Yes)
+			return;
+
 		ShowStatusBarMessage(QStringLiteral("Your Reelux.stream is being updated..."));
 
 #ifdef _WIN32
-		// Silently download and install the latest Reelux.stream Windows EXE + bundled plugins (/S)
+		// Download and install the latest Reelux.stream Windows EXE + bundled plugins (/S)
 		QString tempExe = QStandardPaths::writableLocation(QStandardPaths::TempLocation) +
 				  QStringLiteral("/Reelux.stream-Windows-x64-Setup.exe");
 		QString psCmd = QStringLiteral(
@@ -260,9 +270,7 @@ void OBSBasic::CheckForUpdates(bool manualUpdate)
 					 QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),
 					 QStringLiteral("-Command"), psCmd});
 #else
-		if (manualUpdate) {
-			QDesktopServices::openUrl(QUrl(downloadUrl));
-		}
+		QDesktopServices::openUrl(QUrl(downloadUrl));
 #endif
 	});
 	updateCheckThread.reset(thread);
