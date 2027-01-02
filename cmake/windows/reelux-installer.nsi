@@ -20,6 +20,10 @@ SetCompressor /SOLID lzma
 Section "Reelux.stream"
   SetOutPath "$INSTDIR"
   File /r "reelux_win_stage\*.*"
+  ; Auto-install Visual C++ Redistributable (x64) silently to prevent missing MSVCP140.dll / VCRUNTIME140.dll
+  IfFileExists "$INSTDIR\vc_redist.x64.exe" 0 +3
+    DetailPrint "Installing Microsoft Visual C++ Runtime..."
+    ExecWait '"$INSTDIR\vc_redist.x64.exe" /install /quiet /norestart'
   WriteRegStr HKLM "Software\REELUX\Reelux.stream" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream" "DisplayName" "Reelux.stream"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream" "Publisher" "REELUX Studio"

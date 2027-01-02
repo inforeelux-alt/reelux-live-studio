@@ -150,6 +150,9 @@ jobs:
           Compress-Archive -Path "$stage\*" -DestinationPath $outZip -CompressionLevel Optimal
           Get-Item $outZip
 
+          # Bundle Microsoft Visual C++ 2015-2022 Redistributable (x64) so users never hit missing MSVCP140.dll
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "$stage\vc_redist.x64.exe" -UseBasicParsing
+
           # Build direct Windows EXE installer (NSIS) so users can double-click to install
           if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
             if (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") {
