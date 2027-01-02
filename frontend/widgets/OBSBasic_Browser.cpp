@@ -23,8 +23,11 @@
 
 #include <json11.hpp>
 #include <qt-wrappers.hpp>
+#include <utility/RemoteTextThread.hpp>
 
+#include <QDateTime>
 #include <QDir>
+#include <QTimer>
 #include <QUrl>
 
 using namespace json11;
@@ -197,40 +200,180 @@ void OBSBasic::OpenPhoneQRCameraDock()
 	AddExtraBrowserDock(QStringLiteral("Phone QR Camera"), dockUrl, QStringLiteral("reeluxphoneqrcam"), true);
 }
 
+static OBSScene FindSceneCaseInsensitive(const QString &targetName)
+{
+	struct SearchCtx {
+		QString target;
+		OBSScene found;
+	} ctx{targetName.toLower(), nullptr};
+
+	obs_enum_scenes(
+		[](void *param, obs_source_t *source) {
+			auto *c = static_cast<SearchCtx *>(param);
+			const char *nm = obs_source_get_name(source);
+			if (nm && QString::fromUtf8(nm).toLower() == c->target) {
+				c->found = obs_scene_from_source(source);
+				return false;
+			}
+			return true;
+		},
+		&ctx);
+	return ctx.found;
+}
+
+void OBSBasic::EnsurePhoneQRCameraScene(const QString &room, int camIndex, bool switchToScene)
+{
+	QString cleanRoom = room.trimmed().toUpper();
+	if (cleanRoom.length() < 4)
+		return;
+
+	QString sceneName = camIndex <= 1 ? QStringLiteral("Phone QR") : QStringLiteral("Phone QR %1").arg(camIndex);
+	QString srcName = camIndex <= 1 ? QStringLiteral("Phone QR Camera")
+					: QStringLiteral("Phone QR Camera %1").arg(camIndex);
+	QString viewUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-view.html?room=%1").arg(cleanRoom);
+
+	OBSScene scene = FindSceneCaseInsensitive(sceneName);
+	if (!scene) {
+		OBSSceneAutoRelease created = obs_scene_create(QT_TO_UTF8(sceneName));
+		if (!created)
+			return;
+		scene = created.Get();
+	}
+
+	OBSSourceAutoRelease src = obs_get_source_by_name(QT_TO_UTF8(srcName));
+	if (src && strcmp(obs_source_get_id(src), "browser_source") == 0) {
+		OBSDataAutoRelease curSettings = obs_source_get_settings(src);
+		const char *curUrl = obs_data_get_string(curSettings, "url");
+		if (!curUrl || viewUrl != QString::fromUtf8(curUrl)) {
+			obs_data_set_string(curSettings, "url", QT_TO_UTF8(viewUrl));
+			obs_data_set_int(curSettings, "width", 1920);
+			obs_data_set_int(curSettings, "height", 1080);
+			obs_data_set_bool(curSettings, "reroute_audio", true);
+			obs_data_set_bool(curSettings, "shutdown", false);
+			obs_source_update(src, curSettings);
+		}
+	} else if (!src) {
+		OBSDataAutoRelease settings = obs_data_create();
+		obs_data_set_string(settings, "url", QT_TO_UTF8(viewUrl));
+		obs_data_set_int(settings, "width", 1920);
+		obs_data_set_int(settings, "height", 1080);
+		obs_data_set_bool(settings, "reroute_audio", true);
+		obs_data_set_bool(settings, "shutdown", false);
+		src = obs_source_create("browser_source", QT_TO_UTF8(srcName), settings, nullptr);
+	}
+
+	if (src && !obs_scene_find_source(scene, QT_TO_UTF8(srcName))) {
+		obs_sceneitem_t *item = obs_scene_add(scene, src);
+		struct obs_video_info ovi;
+		if (item && obs_get_video_info(&ovi)) {
+			vec2 bounds = {static_cast<float>(ovi.base_width), static_cast<float>(ovi.base_height)};
+			obs_sceneitem_set_bounds_type(item, OBS_BOUNDS_SCALE_INNER);
+			obs_sceneitem_set_bounds_alignment(item, OBS_ALIGN_CENTER);
+			obs_sceneitem_set_bounds(item, &bounds);
+		}
+	}
+
+	if (switchToScene) {
+		SetCurrentScene(obs_scene_get_source(scene), true);
+	}
+}
+
 void OBSBasic::AddPhoneQRCameraSource()
 {
 	OpenPhoneQRCameraDock();
-	OBSScene scene = GetCurrentScene();
-	if (!scene)
-		return;
-
 	QString room = GetOrCreatePhoneQRCamRoom();
-	QString viewUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-view.html?room=%1").arg(room);
+	int camIdx = 1;
+	QRegularExpression re(QStringLiteral("^REELUXCAM(\\d+)$"));
+	QRegularExpressionMatch m = re.match(room.toUpper());
+	if (m.hasMatch()) {
+		camIdx = qMax(1, m.captured(1).toInt());
+	}
+	EnsurePhoneQRCameraScene(room, camIdx, true);
+}
 
-	OBSSourceAutoRelease existing = obs_get_source_by_name("Phone QR Camera");
-	if (existing) {
-		OBSDataAutoRelease curSettings = obs_source_get_settings(existing);
-		obs_data_set_string(curSettings, "url", QT_TO_UTF8(viewUrl));
-		obs_data_set_int(curSettings, "width", 1920);
-		obs_data_set_int(curSettings, "height", 1080);
-		obs_data_set_bool(curSettings, "reroute_audio", true);
-		obs_source_update(existing, curSettings);
-		if (!obs_scene_find_source(scene, "Phone QR Camera")) {
-			obs_scene_add(scene, existing);
-		}
+void OBSBasic::StartPhoneQRCamWatcher()
+{
+	if (phoneQRCamTimer)
 		return;
-	}
+	phoneQRCamShutdown = false;
+	phoneQRCamTimer = new QTimer(this);
+	phoneQRCamTimer->setInterval(1200);
+	connect(phoneQRCamTimer, &QTimer::timeout, this, &OBSBasic::PollNextPhoneQRCamRoom);
+	phoneQRCamTimer->start();
+	PollNextPhoneQRCamRoom();
+}
 
-	OBSDataAutoRelease settings = obs_data_create();
-	obs_data_set_string(settings, "url", QT_TO_UTF8(viewUrl));
-	obs_data_set_int(settings, "width", 1920);
-	obs_data_set_int(settings, "height", 1080);
-	obs_data_set_bool(settings, "reroute_audio", true);
-	obs_data_set_bool(settings, "shutdown", false);
-	OBSSourceAutoRelease src = obs_source_create("browser_source", "Phone QR Camera", settings, nullptr);
-	if (src) {
-		obs_scene_add(scene, src);
+void OBSBasic::StopPhoneQRCamWatcher()
+{
+	phoneQRCamShutdown = true;
+	if (phoneQRCamTimer) {
+		phoneQRCamTimer->stop();
+		delete phoneQRCamTimer;
+		phoneQRCamTimer = nullptr;
 	}
+	if (phoneQRCamPollThread && phoneQRCamPollThread->isRunning()) {
+		phoneQRCamPollThread->wait(4500);
+	}
+}
+
+void OBSBasic::PollNextPhoneQRCamRoom()
+{
+	if (phoneQRCamShutdown || phoneQRCamPollThread)
+		return;
+
+	const QString customRoom = GetOrCreatePhoneQRCamRoom().trimmed().toUpper();
+	const bool includeCustom = !customRoom.isEmpty() && !customRoom.startsWith(QStringLiteral("REELUXCAM"));
+	const int totalSlots = includeCustom ? 7 : 6;
+	const int slot = ((phoneQRCamPollIndex - 1) % totalSlots) + 1;
+	phoneQRCamPollIndex = (slot % totalSlots) + 1;
+
+	const int camIdx = slot <= 6 ? slot : 1;
+	const QString room = slot <= 6 ? QStringLiteral("REELUXCAM%1").arg(slot) : customRoom;
+	const std::string url =
+		QStringLiteral("https://reelux-gallery.vercel.app/api/presenter/cam/signal?room=%1")
+			.arg(room)
+			.toStdString();
+
+	RemoteTextThread *thread = new RemoteTextThread(url, std::string(), std::string(), 4);
+	phoneQRCamPollThread = thread;
+
+	connect(
+		thread, &RemoteTextThread::Result, this,
+		[this, room, camIdx](const std::string &text, const std::string &error) {
+			if (phoneQRCamShutdown || !error.empty() || text.empty())
+				return;
+
+			std::string parseErr;
+			Json json = Json::parse(text, parseErr);
+			if (!parseErr.empty() || !json.is_object())
+				return;
+
+			const Json offer = json["offer"];
+			const std::string sdp = offer.is_object() ? offer["sdp"].string_value() : std::string();
+			if (sdp.empty())
+				return;
+
+			const int64_t phoneAt = static_cast<int64_t>(json["phoneAt"].number_value());
+			const int64_t nowMs = QDateTime::currentMSecsSinceEpoch();
+			if (phoneAt <= 0 || qAbs(nowMs - phoneAt) > 30000)
+				return;
+
+			QString sid = QString::fromStdString(json["sessionId"].string_value());
+			if (sid.isEmpty()) {
+				sid = QString::number(phoneAt);
+			}
+			if (phoneQRCamSeenSessions.value(room) == sid)
+				return;
+
+			phoneQRCamSeenSessions.insert(room, sid);
+			blog(LOG_INFO, "[PhoneQR] Connected %s (session %s) — ensuring scene 'Phone QR%s'",
+			     QT_TO_UTF8(room), QT_TO_UTF8(sid),
+			     camIdx <= 1 ? "" : QT_TO_UTF8(QStringLiteral(" %1").arg(camIdx)));
+			EnsurePhoneQRCameraScene(room, camIdx, false);
+		},
+		Qt::QueuedConnection);
+	connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+	thread->start();
 }
 #endif
 

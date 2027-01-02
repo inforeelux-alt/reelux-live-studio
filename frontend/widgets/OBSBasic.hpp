@@ -40,8 +40,10 @@
 #include <util/util.hpp>
 
 #include <QAccessible>
+#include <QHash>
 #include <QPointer>
 #include <QSystemTrayIcon>
+#include <QTimer>
 
 #include <deque>
 
@@ -58,6 +60,7 @@ class OBSBasicTransform;
 class OBSLogViewer;
 class OBSMissingFiles;
 class OBSProjector;
+class RemoteTextThread;
 class ScreenshotObj;
 class VolumeControl;
 #ifdef YOUTUBE_ENABLED
@@ -370,6 +373,16 @@ private:
 	QString GetOrCreatePhoneQRCamRoom();
 	void OpenPhoneQRCameraDock();
 	void AddPhoneQRCameraSource();
+	void EnsurePhoneQRCameraScene(const QString &room, int camIndex, bool switchToScene);
+	void StartPhoneQRCamWatcher();
+	void StopPhoneQRCamWatcher();
+	void PollNextPhoneQRCamRoom();
+
+	QPointer<QTimer> phoneQRCamTimer;
+	QPointer<RemoteTextThread> phoneQRCamPollThread;
+	int phoneQRCamPollIndex = 1;
+	QHash<QString, QString> phoneQRCamSeenSessions;
+	bool phoneQRCamShutdown = false;
 #endif
 
 public:

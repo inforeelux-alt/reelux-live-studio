@@ -1139,7 +1139,7 @@ void OBSBasic::OBSInit()
 		ui->menuDocks->insertAction(ui->scenesDock->toggleViewAction(), qrCamDockAction);
 		connect(qrCamDockAction, &QAction::triggered, this, &OBSBasic::OpenPhoneQRCameraDock);
 
-		QAction *qrCamSourceAction = new QAction(QStringLiteral("Add Phone QR Camera to Current Scene"), this);
+		QAction *qrCamSourceAction = new QAction(QStringLiteral("Add Phone QR Camera Scene"), this);
 		ui->menuDocks->insertAction(ui->scenesDock->toggleViewAction(), qrCamSourceAction);
 		connect(qrCamSourceAction, &QAction::triggered, this, &OBSBasic::AddPhoneQRCameraSource);
 
@@ -1148,6 +1148,74 @@ void OBSBasic::OBSInit()
 		LoadExtraBrowserDocks();
 	}
 #endif
+
+	// Built-in 1-click Studio Vocal Clear chain (macOS + Windows, zero external plugins)
+	{
+		QAction *studioAudioAction = new QAction(QStringLiteral("Apply Studio Vocal Clear (No Noise)"), this);
+		ui->menuTools->addSeparator();
+		ui->menuTools->addAction(studioAudioAction);
+		connect(studioAudioAction, &QAction::triggered, this, []() {
+			int applied = 0;
+			obs_enum_sources(
+				[](void *param, obs_source_t *src) {
+					uint32_t flags = obs_source_get_output_flags(src);
+					if (!(flags & OBS_SOURCE_AUDIO))
+						return true;
+					auto addF = [](obs_source_t *s, const char *id, const char *name, obs_data_t *st) {
+						obs_source_t *ex = obs_source_get_filter_by_name(s, name);
+						if (ex) {
+							obs_source_release(ex);
+							return;
+						}
+						obs_source_t *f = obs_source_create_private(id, name, st);
+						if (f) {
+							obs_source_filter_add(s, f);
+							obs_source_release(f);
+						}
+					};
+					obs_data_t *ns = obs_data_create();
+					obs_data_set_string(ns, "method", "rnnoise");
+					addF(src, "noise_suppress_filter_v2", "Studio RNNoise AI", ns);
+					obs_data_release(ns);
+
+					obs_data_t *ng = obs_data_create();
+					obs_data_set_double(ng, "close_threshold", -42.0);
+					obs_data_set_double(ng, "open_threshold", -36.0);
+					obs_data_set_int(ng, "attack_time", 25);
+					obs_data_set_int(ng, "hold_time", 200);
+					obs_data_set_int(ng, "release_time", 150);
+					addF(src, "noise_gate_filter", "Studio Noise Gate", ng);
+					obs_data_release(ng);
+
+					obs_data_t *eq = obs_data_create();
+					obs_data_set_double(eq, "low", -2.0);
+					obs_data_set_double(eq, "mid", 1.5);
+					obs_data_set_double(eq, "high", 3.0);
+					addF(src, "basic_eq_filter", "Studio 3-Band EQ", eq);
+					obs_data_release(eq);
+
+					obs_data_t *comp = obs_data_create();
+					obs_data_set_double(comp, "ratio", 4.0);
+					obs_data_set_double(comp, "threshold", -18.0);
+					obs_data_set_int(comp, "attack_time", 6);
+					obs_data_set_int(comp, "release_time", 60);
+					obs_data_set_double(comp, "output_gain", 3.0);
+					addF(src, "compressor_filter", "Studio Compressor", comp);
+					obs_data_release(comp);
+
+					obs_data_t *lim = obs_data_create();
+					obs_data_set_double(lim, "threshold", -1.5);
+					obs_data_set_int(lim, "release_time", 60);
+					addF(src, "limiter_filter", "Studio Limiter", lim);
+					obs_data_release(lim);
+
+					(*static_cast<int *>(param))++;
+					return true;
+				},
+				&applied);
+			blog(LOG_INFO, "[ReeluxAudio] Applied Studio Vocal Clear chain to %d audio sources", applied);
+		});
+	}
 
 #ifdef YOUTUBE_ENABLED
 	/* setup YouTube app dock */
@@ -1310,6 +1378,12 @@ void OBSBasic::OnFirstLoad()
 	if (showLogViewerOnStartup) {
 		on_actionViewCurrentLog_triggered();
 	}
+
+#ifdef BROWSER_AVAILABLE
+	if (cef) {
+		StartPhoneQRCamWatcher();
+	}
+#endif
 }
 
 OBSBasic::~OBSBasic() {}
@@ -1329,6 +1403,10 @@ void OBSBasic::applicationShutdown() noexcept
 	if (patronJsonThread && patronJsonThread->isRunning()) {
 		patronJsonThread->wait();
 	}
+
+#ifdef BROWSER_AVAILABLE
+	StopPhoneQRCamWatcher();
+#endif
 
 	delete screenshotData;
 	delete previewProjectorSource;
@@ -2018,28 +2096,7 @@ void OBSBasic::UpdateEditMenu()
 
 void OBSBasic::UpdateTitleBar()
 {
-	stringstream name;
-
-	const char *profile = config_get_string(App()->GetUserConfig(), "Basic", "Profile");
-	const char *sceneCollection = config_get_string(App()->GetUserConfig(), "Basic", "SceneCollection");
-
-	name << "Reelux.stream ";
-	if (previewProgramMode) {
-		name << "Studio ";
-	}
-
-	name << App()->GetVersionString(false);
-	if (safe_mode) {
-		name << " (" << Str("TitleBar.SafeMode") << ")";
-	}
-	if (App()->IsPortableMode()) {
-		name << " - " << Str("TitleBar.PortableMode");
-	}
-
-	name << " - " << Str("TitleBar.Profile") << ": " << profile;
-	name << " - " << Str("TitleBar.Scenes") << ": " << sceneCollection;
-
-	setWindowTitle(QT_UTF8(name.str().c_str()));
+	setWindowTitle(QT_UTF8("Reelux.stream Studio"));
 }
 
 OBSBasic *OBSBasic::Get()

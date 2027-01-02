@@ -34,7 +34,9 @@ OBSBasicStatusBar::OBSBasicStatusBar(QWidget *parent)
 	statusWidget->ui->recordTime->setDisabled(true);
 	statusWidget->ui->delayFrame->hide();
 	statusWidget->ui->issuesFrame->hide();
-	statusWidget->ui->kbps->hide();
+	statusWidget->ui->kbps->setText("0 kbps");
+	statusWidget->ui->kbps->setDisabled(true);
+	statusWidget->ui->kbps->show();
 
 	addPermanentWidget(statusWidget, 1);
 	setMinimumHeight(statusWidget->height());
@@ -76,6 +78,7 @@ void OBSBasicStatusBar::Activate()
 		statusWidget->ui->streamIcon->setPixmap(streamingActivePixmap);
 		statusWidget->ui->streamTime->setDisabled(false);
 		statusWidget->ui->issuesFrame->show();
+		statusWidget->ui->kbps->setDisabled(false);
 		statusWidget->ui->kbps->show();
 		firstCongestionUpdate = true;
 	}
@@ -100,7 +103,9 @@ void OBSBasicStatusBar::Deactivate()
 		statusWidget->ui->statusIcon->setPixmap(inactivePixmap);
 		statusWidget->ui->delayFrame->hide();
 		statusWidget->ui->issuesFrame->hide();
-		statusWidget->ui->kbps->hide();
+		statusWidget->ui->kbps->setText("0 kbps");
+		statusWidget->ui->kbps->setDisabled(true);
+		statusWidget->ui->kbps->show();
 		totalStreamSeconds = 0;
 		congestionArray.clear();
 		disconnected = false;
@@ -189,6 +194,9 @@ void OBSBasicStatusBar::UpdateBandwidth()
 	uint64_t bitsBetween = (bytesSent - lastBytesSent) * 8;
 
 	double timePassed = double(bytesSentTime - lastBytesSentTime) / 1000000000.0;
+	if (timePassed <= 0.0) {
+		return;
+	}
 
 	double kbitsPerSec = double(bitsBetween) / timePassed / 1000.0;
 
@@ -196,6 +204,7 @@ void OBSBasicStatusBar::UpdateBandwidth()
 	text += QString::number(kbitsPerSec, 'f', 0) + QString(" kbps");
 
 	statusWidget->ui->kbps->setText(text);
+	statusWidget->ui->kbps->setDisabled(false);
 	statusWidget->ui->kbps->setMinimumWidth(statusWidget->ui->kbps->width());
 
 	if (!statusWidget->ui->kbps->isVisible()) {
