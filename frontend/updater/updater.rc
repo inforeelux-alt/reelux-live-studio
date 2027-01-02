@@ -104,13 +104,13 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "obsproject.com"
-            VALUE "FileDescription", "OBS Updater"
+            VALUE "CompanyName", "REELUX Studio"
+            VALUE "FileDescription", "Reelux.stream Updater"
             VALUE "FileVersion", "1.0.0.1"
             VALUE "InternalName", "updater.exe"
-            VALUE "LegalCopyright", "Copyright (C) 2013 Richard Stanway"
+            VALUE "LegalCopyright", "Copyright (c) REELUX Studio"
             VALUE "OriginalFilename", "updater.exe"
-            VALUE "ProductName", "OBS Updater"
+            VALUE "ProductName", "Reelux.stream Updater"
             VALUE "ProductVersion", "1.0.0.1"
         END
     END

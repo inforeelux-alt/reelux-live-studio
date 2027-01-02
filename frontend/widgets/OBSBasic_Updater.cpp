@@ -38,9 +38,20 @@
 #endif
 #include <qt-wrappers.hpp>
 
-#ifdef _WIN32
-#define UPDATE_CHECK_INTERVAL (60 * 60 * 24 * 4) /* 4 days */
-#endif
+#include <utility/RemoteTextThread.hpp>
+#include <QDesktopServices>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTimer>
+#include <QUrl>
+
+#define UPDATE_CHECK_INTERVAL (60 * 60 * 24 * 60) /* 60 days (once every 2 months) */
+#define REELUX_RELEASES_API "https://api.github.com/repos/inforeelux-alt/reelux-live-studio/releases/latest"
+#define REELUX_RELEASES_PAGE "https://github.com/inforeelux-alt/reelux-live-studio/releases/tag/latest"
 
 struct QCef;
 struct QCefCookieManager;
@@ -176,55 +187,90 @@ void OBSBasic::TimedCheckForUpdates()
 	if (App()->IsUpdaterDisabled()) {
 		return;
 	}
-	if (!config_get_bool(App()->GetAppConfig(), "General", "EnableAutoUpdates")) {
+	long long lastUpdate = config_get_int(App()->GetAppConfig(), "General", "LastReeluxUpdateCheck");
+	long long t = (long long)time(nullptr);
+	if (lastUpdate > 0 && (t - lastUpdate) < UPDATE_CHECK_INTERVAL) {
 		return;
 	}
-
-#if defined(ENABLE_SPARKLE_UPDATER)
 	CheckForUpdates(false);
-#elif _WIN32
-	long long lastUpdate = config_get_int(App()->GetAppConfig(), "General", "LastUpdateCheck");
-	uint32_t lastVersion = config_get_int(App()->GetAppConfig(), "General", "LastVersion");
-
-	if (lastVersion < LIBOBS_API_VER) {
-		lastUpdate = 0;
-		config_set_int(App()->GetAppConfig(), "General", "LastUpdateCheck", 0);
-	}
-
-	long long t = (long long)time(nullptr);
-	long long secs = t - lastUpdate;
-
-	if (secs > UPDATE_CHECK_INTERVAL) {
-		CheckForUpdates(false);
-	}
-#endif
 }
 
 void OBSBasic::CheckForUpdates(bool manualUpdate)
 {
-#if _WIN32
-	ui->actionCheckForUpdates->setEnabled(false);
-	ui->actionRepair->setEnabled(false);
+	// Completely disable upstream obsproject.com / Sparkle OBS Studio popups on both macOS and Windows.
+	// Check only Reelux.stream's official GitHub release once every 60 days (or manually).
+	if (ui->actionCheckForUpdates)
+		ui->actionCheckForUpdates->setEnabled(false);
 
-	if (updateCheckThread && updateCheckThread->isRunning()) {
-		return;
-	}
-	updateCheckThread.reset(new AutoUpdateThread(manualUpdate));
-	updateCheckThread->start();
-#elif defined(ENABLE_SPARKLE_UPDATER)
-	ui->actionCheckForUpdates->setEnabled(false);
+	long long now = (long long)time(nullptr);
+	config_set_int(App()->GetAppConfig(), "General", "LastReeluxUpdateCheck", now);
 
-	if (updateCheckThread && updateCheckThread->isRunning()) {
-		return;
-	}
+	std::string prevTag = config_get_string(App()->GetAppConfig(), "General", "LastReeluxReleaseStamp")
+				      ? config_get_string(App()->GetAppConfig(), "General", "LastReeluxReleaseStamp")
+				      : "";
 
-	MacUpdateThread *mut = new MacUpdateThread(manualUpdate);
-	connect(mut, &MacUpdateThread::Result, this, &OBSBasic::MacBranchesFetched, Qt::QueuedConnection);
-	updateCheckThread.reset(mut);
-	updateCheckThread->start();
+	std::vector<std::string> headers = {"User-Agent: Reelux.stream"};
+	RemoteTextThread *thread = new RemoteTextThread(REELUX_RELEASES_API, std::move(headers), "application/json", "", 8);
+	connect(thread, &RemoteTextThread::Result, this, [this, manualUpdate, prevTag](const std::string &text, const std::string &error) {
+		if (ui->actionCheckForUpdates)
+			ui->actionCheckForUpdates->setEnabled(true);
+		if (!error.empty() || text.empty())
+			return; // Offline: fail silently
+
+		QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromRawData(text.data(), static_cast<int>(text.size())));
+		if (!doc.isObject())
+			return;
+		QJsonObject obj = doc.object();
+		QJsonArray assets = obj.value("assets").toArray();
+
+		QString assetStamp;
+		QString downloadUrl;
+#ifdef _WIN32
+		const QString targetName = QStringLiteral("Reelux.stream-Windows-x64-Setup.exe");
 #else
-	UNUSED_PARAMETER(manualUpdate);
+		const QString targetName = QStringLiteral("Reelux.stream-macOS-arm64.dmg");
 #endif
+		for (const auto &v : assets) {
+			QJsonObject a = v.toObject();
+			if (a.value("name").toString() == targetName) {
+				assetStamp = a.value("updated_at").toString();
+				downloadUrl = a.value("browser_download_url").toString();
+				break;
+			}
+		}
+		if (assetStamp.isEmpty() || downloadUrl.isEmpty())
+			return;
+
+		// On first run, record current release timestamp without nagging immediately
+		if (prevTag.empty() && !manualUpdate) {
+			config_set_string(App()->GetAppConfig(), "General", "LastReeluxReleaseStamp", QT_TO_UTF8(assetStamp));
+			return;
+		}
+		if (!manualUpdate && assetStamp == QString::fromUtf8(prevTag.c_str()))
+			return;
+
+		config_set_string(App()->GetAppConfig(), "General", "LastReeluxReleaseStamp", QT_TO_UTF8(assetStamp));
+		ShowStatusBarMessage(QStringLiteral("Your Reelux.stream is being updated..."));
+
+#ifdef _WIN32
+		// Silently download and install the latest Reelux.stream Windows EXE + bundled plugins (/S)
+		QString tempExe = QStandardPaths::writableLocation(QStandardPaths::TempLocation) +
+				  QStringLiteral("/Reelux.stream-Windows-x64-Setup.exe");
+		QString psCmd = QStringLiteral(
+			"try { Invoke-WebRequest -Uri '%1' -OutFile '%2' -UseBasicParsing; Start-Process -FilePath '%2' -ArgumentList '/S' -Wait } catch {}")
+					.arg(downloadUrl, tempExe);
+		QProcess::startDetached(QStringLiteral("powershell.exe"),
+					{QStringLiteral("-NoProfile"), QStringLiteral("-NonInteractive"),
+					 QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),
+					 QStringLiteral("-Command"), psCmd});
+#else
+		if (manualUpdate) {
+			QDesktopServices::openUrl(QUrl(downloadUrl));
+		}
+#endif
+	});
+	updateCheckThread.reset(thread);
+	thread->start();
 }
 
 void OBSBasic::MacBranchesFetched(const QString &branch, bool manualUpdate)

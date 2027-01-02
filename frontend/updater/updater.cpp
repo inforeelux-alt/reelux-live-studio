@@ -432,7 +432,7 @@ bool DownloadWorkerThread()
 					  WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
 	if (!hSession) {
 		downloadThreadFailure = true;
-		Status(L"Update failed: Couldn't open obsproject.com");
+		Status(L"Update failed: Couldn't reach Reelux.stream update server");
 		return false;
 	}
 
@@ -1321,7 +1321,7 @@ static bool UpdateVSRedists()
 
 static void UpdateRegistryVersion(const Manifest &manifest)
 {
-	const char *regKey = R"(Software\Microsoft\Windows\CurrentVersion\Uninstall\OBS Studio)";
+	const char *regKey = R"(Software\Microsoft\Windows\CurrentVersion\Uninstall\Reelux.stream)";
 	LSTATUS res;
 	HKEY key;
 	char version[32];
@@ -1551,7 +1551,7 @@ static bool Update(wchar_t *cmdLine)
 
 	if (updates.empty()) {
 		Status(L"All available updates are already installed.");
-		SetDlgItemText(hwndMain, IDC_BUTTON, L"Launch OBS");
+		SetDlgItemText(hwndMain, IDC_BUTTON, L"Launch Reelux.stream");
 		return true;
 	}
 
@@ -1815,7 +1815,7 @@ static bool Update(wchar_t *cmdLine)
 	SendDlgItemMessage(hwndMain, IDC_PROGRESS, PBM_SETPOS, 100, 0);
 
 	Status(L"Update complete.");
-	SetDlgItemText(hwndMain, IDC_BUTTON, L"Launch OBS");
+	SetDlgItemText(hwndMain, IDC_BUTTON, L"Launch Reelux.stream");
 	return true;
 }
 
