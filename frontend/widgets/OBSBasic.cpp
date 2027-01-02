@@ -1146,6 +1146,7 @@ void OBSBasic::OBSInit()
 		ui->menuDocks->insertSeparator(ui->scenesDock->toggleViewAction());
 
 		LoadExtraBrowserDocks();
+		OpenPhoneQRCameraDock();
 	}
 #endif
 
