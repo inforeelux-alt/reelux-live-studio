@@ -7,6 +7,16 @@ RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "frontend\cmake\windows\obs-studio.ico"
+!define MUI_UNICON "frontend\cmake\windows\obs-studio.ico"
+Icon "frontend\cmake\windows\obs-studio.ico"
+UninstallIcon "frontend\cmake\windows\obs-studio.ico"
+VIProductVersion "32.1.0.0"
+VIAddVersionKey "ProductName" "Reelux.stream"
+VIAddVersionKey "CompanyName" "REELUX Studio"
+VIAddVersionKey "FileDescription" "Reelux.stream Installer"
+VIAddVersionKey "LegalCopyright" "Copyright (c) REELUX Studio"
+VIAddVersionKey "FileVersion" "32.1.0.0"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
