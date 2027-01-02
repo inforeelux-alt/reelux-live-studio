@@ -70,6 +70,13 @@ void OBSBasic::LoadExtraBrowserDocks()
 		std::string url = item["url"].string_value();
 		std::string uuid = item["uuid"].string_value();
 
+		// Auto-heal any old cached broken relative file://../../phone-qr-cam-dock.html URL
+		if (uuid == "reeluxphoneqrcam" || url.find("phone-qr-cam-dock.html") != std::string::npos) {
+			QString room = GetOrCreatePhoneQRCamRoom();
+			url = QT_TO_UTF8(QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room));
+			uuid = "reeluxphoneqrcam";
+		}
+
 		AddExtraBrowserDock(title.c_str(), url.c_str(), uuid.c_str(), false);
 	}
 }
@@ -189,14 +196,9 @@ void OBSBasic::OpenPhoneQRCameraDock()
 		}
 	}
 	QString room = GetOrCreatePhoneQRCamRoom();
-	std::string localDockPath;
-	QString dockUrl;
-	if (GetDataFilePath("phone-qr-cam-dock.html", localDockPath)) {
-		dockUrl = QUrl::fromLocalFile(QString::fromUtf8(localDockPath.c_str())).toString() +
-			  QStringLiteral("?room=%1").arg(room);
-	} else {
-		dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
-	}
+	// Always use the live Vercel dock URL so Windows & macOS never hit broken relative file://../../ paths
+	// and always get the latest Phone QR Camera UI (including Remove All Cams).
+	QString dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
 	AddExtraBrowserDock(QStringLiteral("Phone QR Camera"), dockUrl, QStringLiteral("reeluxphoneqrcam"), true);
 	for (const auto &dockPtr : extraBrowserDocks) {
 		QDockWidget *d = dockPtr.get();

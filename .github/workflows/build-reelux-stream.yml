@@ -36,6 +36,7 @@ jobs:
             rm -rf plugins/obs-browser
             git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-browser.git plugins/obs-browser
           fi
+          cp -f cmake/windows/reelux-error.html plugins/obs-browser/data/error.html
           if [ ! -f plugins/obs-websocket/CMakeLists.txt ]; then
             rm -rf plugins/obs-websocket
             git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
@@ -100,6 +101,7 @@ jobs:
             Remove-Item -Recurse -Force "plugins/obs-browser" -ErrorAction SilentlyContinue
             git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-browser.git plugins/obs-browser
           }
+          Copy-Item -Path "cmake/windows/reelux-error.html" -Destination "plugins/obs-browser/data/error.html" -Force
           if (-not (Test-Path "plugins/obs-websocket/CMakeLists.txt")) {
             Remove-Item -Recurse -Force "plugins/obs-websocket" -ErrorAction SilentlyContinue
             git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/obsproject/obs-websocket.git plugins/obs-websocket
