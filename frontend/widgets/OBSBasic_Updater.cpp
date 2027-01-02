@@ -184,21 +184,17 @@ void OBSBasic::ShowWhatsNew(const QString &url)
 
 void OBSBasic::TimedCheckForUpdates()
 {
-	if (App()->IsUpdaterDisabled()) {
-		return;
-	}
-	long long lastUpdate = config_get_int(App()->GetAppConfig(), "General", "LastReeluxUpdateCheck");
-	long long t = (long long)time(nullptr);
-	if (lastUpdate > 0 && (t - lastUpdate) < UPDATE_CHECK_INTERVAL) {
-		return;
-	}
-	CheckForUpdates(false);
+	// Updates run ONLY when the user manually triggers Check for Updates.
+	// Never auto-update or show upstream OBS Studio popups.
+	return;
 }
 
 void OBSBasic::CheckForUpdates(bool manualUpdate)
 {
+	if (!manualUpdate)
+		return;
 	// Completely disable upstream obsproject.com / Sparkle OBS Studio popups on both macOS and Windows.
-	// Check only Reelux.stream's official GitHub release once every 60 days (or manually).
+	// Check only Reelux.stream's official GitHub release when manually triggered.
 	if (ui->actionCheckForUpdates)
 		ui->actionCheckForUpdates->setEnabled(false);
 

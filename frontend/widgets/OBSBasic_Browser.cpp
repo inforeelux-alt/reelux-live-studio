@@ -198,6 +198,15 @@ void OBSBasic::OpenPhoneQRCameraDock()
 		dockUrl = QStringLiteral("https://reelux-gallery.vercel.app/cam-dock.html?room=%1").arg(room);
 	}
 	AddExtraBrowserDock(QStringLiteral("Phone QR Camera"), dockUrl, QStringLiteral("reeluxphoneqrcam"), true);
+	for (const auto &dockPtr : extraBrowserDocks) {
+		QDockWidget *d = dockPtr.get();
+		if (d && d->property("uuid").toString() == QStringLiteral("reeluxphoneqrcam")) {
+			addDockWidget(Qt::RightDockWidgetArea, d);
+			d->setVisible(true);
+			d->raise();
+			break;
+		}
+	}
 }
 
 static OBSScene FindSceneCaseInsensitive(const QString &targetName)
